@@ -74,24 +74,9 @@ names(cov_stack) <- c('layer1', 'layer2')
 test_data <- disaggregation::prepare_data(polygon_shapefile = spdf,
                           covariate_rasters = cov_stack)
 
-result <- disaggregation::disag_model(test_data,
+test_fit <- disaggregation::disag_model(test_data,
                       field = TRUE,
                       iid = TRUE,
                       iterations = 100,
                       family = "poisson",
                       link = "log")
-
-test_common <- list()
-test_common$shape <- spdf
-test_common$covs_prep <- cov_stack
-test_common$agg_prep <- wrap_terra(r)
-test_common$prep <- test_data
-test_common$covs_prep <- wrap_terra(test_common$covs_prep)
-test_common$prep$covariate_rasters <- wrap_terra(test_common$prep$covariate_rasters)
-test_common$state$main$version = as.character(packageVersion("disagapp"))
-test_common$state$main$app <- "disagapp"
-test_common$meta$prep_final$used <- TRUE
-class(test_common) <- "common"
-test_common_path <- tempfile(fileext = ".rds")
-saveRDS(test_common, test_common_path)
-

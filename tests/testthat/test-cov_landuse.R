@@ -13,32 +13,21 @@ test_that("Check cov_landuse function returns errors", {
   expect_error(cov_landuse(shape, 2020, c("Crops")), "Land use data is only available between 2015 and 2019")
 })
 
-test_that("{shinytest2} recording: e2e_cov_bioclim", {
+test_that("{testServer}: cov_landuse module downloads land use data", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_landuse", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_download")
-  app$upload_file("resp_download-spread" = df_path)
-  app$set_inputs("resp_download-response_column" = resp_column)
-  app$set_inputs("resp_download-area_column" = area_column)
-  app$set_inputs("resp_download-country" = "Liechtenstein")
-  app$set_inputs("resp_download-admin" = "ADM1")
-  app$click("resp_download-run")
+  common <- test_common(shape = lie_shape, response_name = "response")
+  shiny::testServer(module_server("cov_landuse"), args = list(common = common), {
+    # error when no land uses selected
+    session$setInputs(year = 2019, run = 1)
+    expect_true(grepl("Please select the land use categories to download", common$logger()))
 
-  app$set_inputs(tabs = "cov")
-  app$set_inputs(covSel = "cov_landuse")
-  app$set_inputs("cov_landuse-year" = 2019)
-  app$set_inputs("cov_landuse-uses" = c("Crops"))
-  app$click(selector = "#cov_landuse-run")
-  app$wait_for_value(input = "cov_landuse-complete")
-
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_is(covs[[1]], "SpatRaster")
-  expect_equal(length(covs), 1)
-  app$stop()
+    session$setInputs(uses = c("Crops"), run = 2)
+    expect_is(common$covs, "list")
+    expect_equal(length(common$covs), 1)
+    expect_is(common$covs[[1]], "SpatRaster")
+    expect_true(grepl("Land use data has been downloaded", common$logger()))
+    expect_equal(common$meta$cov_landuse$uses, "Crops")
+  })
 })

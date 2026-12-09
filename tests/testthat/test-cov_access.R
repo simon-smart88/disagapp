@@ -1,7 +1,15 @@
 online <- check_url("https://data.malariaatlas.org/")
 
+# malariaAtlas turns off s2 for the whole session, which breaks st_area() in
+# other tests when lwgeom is not installed, so restore it after each test
+local_s2 <- function(env = parent.frame()) {
+  s2 <- sf::sf_use_s2()
+  withr::defer(suppressMessages(sf::sf_use_s2(s2)), envir = env)
+}
+
 test_that("Check cov_access function works as expected", {
   skip_if_not(online)
+  local_s2()
   result <- cov_access(lie_shape, "Travel Time to Cities (2015)")
   expect_is(result, "SpatRaster")
 })
@@ -12,27 +20,23 @@ test_that("Check cov_access function returns errors as expected", {
   expect_error(cov_access(shape, "layer"), "layer is not a valid accessibility layer")
 })
 
-test_that("{shinytest2} recording: e2e_cov_access", {
+test_that("{testServer}: cov_access module downloads accessibility data", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
+  local_s2()
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_access", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = lie_shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "response")
-  app$click("resp_shape-run")
+  common <- test_common()
+  shiny::testServer(module_server("cov_access"), args = list(common = common), {
+    # error when no response data
+    session$setInputs(layer = "Travel Time to Cities (2015)", run = 1)
+    expect_true(grepl("Please upload response data first", common$logger()))
 
-  app$set_inputs(tabs = "cov")
-  app$set_inputs(covSel = "cov_access")
-  app$set_inputs("cov_access-layer" = "Travel Time to Cities (2015)")
-  app$click(selector = "#cov_access-run")
-  app$wait_for_value(input = "cov_access-complete")
-
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_is(covs[[1]], "SpatRaster")
-  app$stop()
+    common$shape <- lie_shape
+    common$response_name <- "response"
+    session$setInputs(run = 2)
+    expect_is(common$covs, "list")
+    expect_is(common$covs[["Travel Time to Cities (2015)"]], "SpatRaster")
+    expect_true(grepl("Accessibility data has been downloaded", common$logger()))
+    expect_equal(common$meta$cov_access$layer, "Travel Time to Cities (2015)")
+  })
 })

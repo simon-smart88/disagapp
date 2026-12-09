@@ -21,7 +21,7 @@ The application is written in R with the web app development package <a href="ht
 * **interactive**: includes an embedded zoomable `leaflet` map, sortable `DF` data tables, and visualizations of results
 * **instructive**: features guidance text that educates users about theoretical and analytical aspects of each step in the workflow
 * **reproducible**: users can download an `rmarkdown` .Rmd file that when run reproduces the analysis, ability to save sessions and load later
-* **robust**: modules and their underlying functions are tested using `testthat` and `shinytest2`
+* **robust**: modules and their underlying functions are tested using `testthat`, `shiny::testServer()` and `shinytest2`
 
 ### **Contact us**
 

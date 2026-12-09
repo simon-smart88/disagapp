@@ -38,28 +38,23 @@ test_that("Check agg_worldpop function returns errors", {
   expect_error(agg_worldpop(lie_shape, "ZZZ", "Unconstrained", "1km", 2000), "ZZZ is not a valid IS03 country code.")
 })
 
-test_that("{shinytest2} recording: e2e_agg_worldpop", {
+test_that("{testServer}: agg_worldpop module downloads an aggregation raster", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_agg_worldpop", timeout = 30000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = lie_shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "response")
-  app$click("resp_shape-run")
+  common <- test_common(shape = lie_shape, response_name = "response")
+  shiny::testServer(module_server("agg_worldpop"), args = list(common = common), {
+    # error when no country selected
+    session$setInputs(method = "Unconstrained", year = 2020, resolution = "1km", log = TRUE, run = 1)
+    expect_true(grepl("Please select a country", common$logger()))
 
-  app$set_inputs("agg_worldpop-method" = "Unconstrained")
-  app$set_inputs("agg_worldpop-year" = 2020)
-  app$set_inputs("agg_worldpop-resolution" = "1km")
-  app$set_inputs("agg_worldpop-country" = "Liechtenstein")
-  app$click(selector = "#agg_worldpop-run")
-  app$wait_for_value(input = "agg_worldpop-complete")
-
-  agg <- app$get_value(export = "agg")
-  agg <- unwrap_terra(agg)
-  expect_is(agg, "SpatRaster")
-  app$stop()
+    session$setInputs(country = "Liechtenstein", run = 2)
+    expect_is(common$agg, "SpatRaster")
+    expect_named(common$agg, "Population")
+    expect_true(grepl("Worldpop data has been downloaded", common$logger()))
+    expect_equal(common$selected_country, "Liechtenstein")
+    expect_equal(common$meta$agg_worldpop$country, "LIE")
+    expect_equal(common$meta$agg_worldpop$method, "Unconstrained")
+    expect_equal(common$meta$agg_worldpop$year, 2020)
+  })
 })
-

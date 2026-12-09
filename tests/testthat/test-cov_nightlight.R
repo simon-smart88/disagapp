@@ -23,28 +23,21 @@ test_that("Check cov_nightlight function returns errors as expected", {
   expect_error(cov_nightlight(shape, "LIE", 2022), "The downloaded nightlight data does not overlap with the response data")
 })
 
-test_that("{shinytest2} recording: e2e_cov_nightlight", {
+test_that("{testServer}: cov_nightlight module downloads nighttime light data", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_nightlight", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = lie_shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "response")
-  app$click("resp_shape-run")
+  common <- test_common(shape = lie_shape, response_name = "response")
+  shiny::testServer(module_server("cov_nightlight"), args = list(common = common), {
+    # error when no country selected
+    session$setInputs(year = "2022", log = TRUE, run = 1)
+    expect_true(grepl("Please select a country", common$logger()))
 
-  app$set_inputs(tabs = "cov")
-  app$set_inputs(covSel = "cov_nightlight")
-  app$set_inputs("cov_nightlight-year" = "2022")
-  app$set_inputs("cov_nightlight-country" = "Liechtenstein")
-  app$click(selector = "#cov_nightlight-run")
-  app$wait_for_value(input = "cov_nightlight-complete")
-
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_is(covs[[1]], "SpatRaster")
-  app$stop()
+    session$setInputs(country = "Liechtenstein", run = 2)
+    expect_is(common$covs, "list")
+    expect_is(common$covs[["Nighttime light"]], "SpatRaster")
+    expect_true(grepl("Nighttime light data has been downloaded", common$logger()))
+    expect_equal(common$meta$cov_nightlight$country, "LIE")
+    expect_equal(common$meta$cov_nightlight$year, 2022)
+  })
 })

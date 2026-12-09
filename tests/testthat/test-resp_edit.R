@@ -10,23 +10,24 @@ test_that("Check resp_edit function works as expected", {
   expect_gt(nrow(result), 60)
 })
 
-test_that("{shinytest2} recording: e2e_resp_edit", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: resp_edit module edits the response data", {
+  common <- test_common()
+  shiny::testServer(module_server("resp_edit"), args = list(common = common), {
+    # error when no response data
+    session$setInputs(type = "outside", run = 1)
+    expect_true(grepl("Please upload response data first", common$logger()))
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_resp_shape")
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "inc")
-  app$click("resp_shape-run")
+    poly <- matrix(c(40, 40, 55, 55, 40, -10, -20, -20, -10, -10), ncol = 2)
+    colnames(poly) <- c("longitude", "latitude")
+    common$shape <- resp_shape(shpdf)
+    common$response_name <- "inc"
+    common$poly <- poly
 
-  app$set_inputs(respSel = "resp_edit")
-  app$set_inputs("resp_edit-type" = "outside")
-  app$click("resp_edit-run")
-
-  shape <- app$get_value(export = "shape")
-  expect_is(shape, "sf")
-  expect_lt(nrow(shape), 50)
-  app$stop()
+    session$setInputs(run = 2)
+    expect_is(common$shape, "sf")
+    expect_lt(nrow(common$shape), 50)
+    expect_equal(common$meta$resp_edit$type, "outside")
+    expect_equal(common$meta$resp_edit$poly, poly)
+    expect_equal(session$returned$save(), list(type = "outside"))
+  })
 })

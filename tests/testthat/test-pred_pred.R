@@ -2,7 +2,7 @@ test_that("Check pred_pred function works as expected", {
 
   skip_on_ci()
 
-  prediction <- pred_pred(fit = result,
+  prediction <- pred_pred(fit = test_fit,
                           aggregation = r,
                           cases = FALSE,
                           predict_iid = FALSE,
@@ -16,7 +16,7 @@ test_that("Check pred_pred function works as expected", {
   expect_is(prediction$field, "SpatRaster")
   expect_is(prediction$covariates, "SpatRaster")
 
-  prediction <- pred_pred(fit = result,
+  prediction <- pred_pred(fit = test_fit,
                           aggregation = r,
                           cases = TRUE,
                           predict_iid = TRUE,
@@ -35,7 +35,7 @@ test_that("Check pred_pred function works as expected", {
   expect_is(prediction$uncertainty_upper, "SpatRaster")
   expect_is(prediction$covariates, "SpatRaster")
 
-  prediction <- pred_pred(fit = result,
+  prediction <- pred_pred(fit = test_fit,
                           aggregation = r,
                           cases = TRUE,
                           predict_iid = TRUE,
@@ -56,51 +56,44 @@ test_that("Check pred_pred function works as expected", {
 
 })
 
-test_that("Check pred_pred function works in the app", {
-
+test_that("{testServer}: pred_pred module produces predictions", {
   skip_on_ci()
   skip_on_cran()
 
-  # setup common for test
-  test_common$fit <- result
-  test_common$fit$data$covariate_rasters <- wrap_terra(test_common$fit$data$covariate_rasters)
-  test_common$fit$common$covs_prep_lores <- NULL
-  test_common$meta$fit_fit$iid <- TRUE
-  saveRDS(test_common, test_common_path)
+  common <- test_common()
+  shiny::testServer(module_server("pred_pred"), args = list(common = common), {
+    # error when no model fitted
+    session$setInputs(cases = TRUE, uncertain = TRUE, uncertain_n = 100,
+                      uncertain_ci = 0.95, run = 1)
+    expect_true(grepl("Please fit a model first", common$logger()))
+    expect_null(common$pred)
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_fit_fit", timeout = 60000)
-  app$set_inputs(tabs = "intro")
-  app$set_inputs(introTabs = "Load Prior Session")
-  app$upload_file("core_load-file" = test_common_path)
-  app$click("core_load-run")
+    common$shape <- spdf
+    common$prep <- test_data
+    common$agg_prep <- r
+    common$covs_prep <- cov_stack
+    common$fit <- test_fit
+    common$meta$fit_fit$iid <- TRUE
+    session$setInputs(iid = TRUE, run = 2)
 
-  app$set_inputs(tabs = "pred")
-  app$set_inputs(predSel = "pred_pred")
-  app$set_inputs("pred_pred-cases" = TRUE)
-  app$set_inputs("pred_pred-iid" = TRUE)
-  app$set_inputs("pred_pred-uncertain" = TRUE)
-  app$click(selector = "#pred_pred-run")
-  app$wait_for_value(input = "pred_pred-complete")
+    expect_true(grepl("Model predictions are available", common$logger()))
+    expect_is(common$pred$`prediction (rate)`, "SpatRaster")
+    expect_is(common$pred$`prediction (cases)`, "SpatRaster")
+    expect_is(common$pred$field, "SpatRaster")
+    expect_is(common$pred$iid, "SpatRaster")
+    expect_is(common$pred$uncertainty_lower, "SpatRaster")
+    expect_is(common$pred$uncertainty_upper, "SpatRaster")
+    expect_is(common$pred$covariates, "SpatRaster")
+    # inputs are unwrapped again after the task is invoked
+    expect_is(common$fit$data$covariate_rasters, "SpatRaster")
+    expect_is(common$agg_prep, "SpatRaster")
+    expect_true(common$meta$pred_pred$iid)
+    expect_true(common$meta$pred_pred$uncertain)
 
-  pred <- app$get_value(export = "pred")
-
-  pred$`prediction (rate)` <- unwrap_terra(pred$`prediction (rate)`)
-  pred$`prediction (cases)` <- unwrap_terra(pred$`prediction (cases)`)
-  pred$field <- unwrap_terra(pred$field)
-  pred$iid <- unwrap_terra(pred$iid)
-  pred$uncertainty_lower <- unwrap_terra(pred$uncertainty_lower)
-  pred$uncertainty_upper <- unwrap_terra(pred$uncertainty_upper)
-  pred$covariates <- unwrap_terra(pred$covariates)
-
-  expect_is(pred$`prediction (rate)`, "SpatRaster")
-  expect_is(pred$`prediction (cases)`, "SpatRaster")
-  expect_is(pred$field, "SpatRaster")
-  expect_is(pred$iid, "SpatRaster")
-  expect_is(pred$uncertainty_lower, "SpatRaster")
-  expect_is(pred$uncertainty_upper, "SpatRaster")
-  expect_is(pred$covariates, "SpatRaster")
+    # predictions can be downloaded
+    td <- tempfile()
+    dir.create(td)
+    zip::unzip(output$download, exdir = td)
+    expect_length(list.files(td), 7)
+  })
 })
-
-
-
-

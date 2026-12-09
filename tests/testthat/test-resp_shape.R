@@ -5,19 +5,31 @@ test_that("Check resp_shape function works as expected", {
   expect_equal(nrow(result), 109)
 })
 
-test_that("{shinytest2} recording: e2e_resp_shape", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: resp_shape module loads response data into common", {
+  common <- test_common()
+  shiny::testServer(module_server("resp_shape"), args = list(common = common), {
+    # error when no file uploaded
+    session$setInputs(run = 1)
+    expect_true(grepl("Please upload a shapefile", common$logger()))
+    expect_null(common$shape)
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_resp_shape", timeout = 10000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "inc")
-  app$click("resp_shape-run")
+    # error when no response variable selected
+    session$setInputs(shape = shpdf, resp_var = "", run = 2)
+    expect_true(grepl("Please select a response variable", common$logger()))
+    expect_null(common$shape)
 
-  shape <- app$get_value(export = "shape")
-  expect_is(shape, "sf")
-  expect_equal(nrow(shape), 109)
-  app$stop()
+    session$setInputs(resp_var = "inc", run = 3)
+    expect_is(common$shape, "sf")
+    expect_equal(nrow(common$shape), 109)
+    expect_equal(common$response_name, "inc")
+    expect_true(common$meta$resp_shape$used)
+    expect_equal(common$meta$resp_shape$response, "inc")
+    expect_equal(common$meta$resp_shape$path, shpdf$name)
+    expect_equal(gargoyle::watch("resp_shape"), 1)
+    expect_equal(session$returned$save(), list(resp_var = "inc"))
+
+    # error when data exists and reset switch not toggled
+    session$setInputs(reset = FALSE, run = 4)
+    expect_true(grepl("Uploading new response data will delete all the existing data", common$logger()))
+  })
 })

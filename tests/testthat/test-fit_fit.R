@@ -30,18 +30,31 @@ test_that("Check fit_fit function works as expected", {
 
 })
 
-test_that("Check fit_fit function works in the app", {
+test_that("{testServer}: fit_fit module fits a model", {
   skip_on_ci()
   skip_on_cran()
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_fit_fit", timeout = 60000)
-  app$set_inputs(tabs = "intro")
-  app$set_inputs(introTabs = "Load Prior Session")
-  app$upload_file("core_load-file" = test_common_path)
-  app$click("core_load-run")
-  app$set_inputs(tabs = "fit")
-  app$set_inputs(fitSel = "fit_fit")
-  app$click(selector = "#fit_fit-run")
-  app$wait_for_value(input = "fit_fit-complete")
-  fit <- app$get_value(export = "fit")
-  expect_is(fit, "disag_model")
+
+  common <- test_common()
+  shiny::testServer(module_server("fit_fit"), args = list(common = common), {
+    # error when data not prepared
+    session$setInputs(family = "poisson", link = "log", iterations = 100,
+                      field = TRUE, iid = TRUE, priors = FALSE, run = 1)
+    expect_true(grepl("Please prepare the data first", common$logger()))
+    expect_null(common$fit)
+
+    common$shape <- spdf
+    common$prep <- test_data
+    common$agg_prep <- abs(r)
+    common$covs_prep <- cov_stack
+    common$meta$prep_final$used <- TRUE
+    session$setInputs(run = 2)
+    expect_is(common$fit, "disag_model")
+    expect_is(common$fit$data$covariate_rasters, "SpatRaster")
+    expect_is(common$prep$covariate_rasters, "SpatRaster")
+    expect_true(grepl("Model fitting has completed", common$logger()))
+    expect_equal(common$meta$fit_fit$family, "poisson")
+    expect_equal(common$meta$fit_fit$iterations, 100)
+    expect_true(common$meta$fit_fit$iid)
+    expect_is(output$model_plot, "json")
+  })
 })

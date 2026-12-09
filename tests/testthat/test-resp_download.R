@@ -37,23 +37,33 @@ test_that("Check resp_download reports errors when data cannot be merged", {
   expect_equal(messages[1], "Response data for aaa could not be matched with an area\n")
 })
 
-test_that("{shinytest2} recording: e2e_resp_download", {
+test_that("{testServer}: resp_download module loads response data into common", {
   skip_on_cran()
-  skip_on_os("windows")
+  common <- test_common()
+  shiny::testServer(module_server("resp_download"), args = list(common = common), {
+    # error when no file uploaded
+    session$setInputs(run = 1)
+    expect_true(grepl("Please upload a spreadsheet", common$logger()))
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_resp_download")
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_download")
-  app$upload_file("resp_download-spread" = df_path)
-  app$set_inputs("resp_download-response_column" = resp_column)
-  app$set_inputs("resp_download-area_column" = area_column)
-  app$set_inputs("resp_download-country" = "Liechtenstein")
-  app$set_inputs("resp_download-admin" = "ADM1")
-  app$click("resp_download-run")
+    # error when no country selected
+    session$setInputs(spread = data.frame(datapath = df_path, name = basename(df_path)), run = 2)
+    expect_true(grepl("Please select a country", common$logger()))
 
-  shape <- app$get_value(export = "shape")
-  expect_is(shape, "sf")
-  expect_equal(nrow(shape), 11)
-  app$stop()
+    session$setInputs(response_column = resp_column,
+                      area_column = area_column,
+                      country = "Liechtenstein",
+                      admin = "ADM1",
+                      run = 3)
+    expect_is(common$shape, "sf")
+    expect_equal(nrow(common$shape), 11)
+    expect_equal(common$response_name, resp_column)
+    expect_equal(common$selected_country, "Liechtenstein")
+    expect_equal(common$meta$resp_download$country, "LIE")
+    expect_equal(common$meta$resp_download$admin_level, "ADM1")
+    expect_equal(common$meta$resp_download$datapath, basename(df_path))
+    expect_equal(session$returned$save(), list(country = "Liechtenstein",
+                                               admin = "ADM1",
+                                               area_column = area_column,
+                                               response_column = resp_column))
+  })
 })
-

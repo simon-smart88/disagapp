@@ -21,27 +21,23 @@ test_that("Check cov_nightlight function returns errors as expected", {
   expect_error(cov_water(shape, "LIE"), "The downloaded distance to water data does not overlap with the response data")
 })
 
-test_that("{shinytest2} recording: e2e_cov_water", {
+test_that("{testServer}: cov_water module downloads distance to water data", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_water", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = lie_shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "response")
-  app$click("resp_shape-run")
+  common <- test_common()
+  shiny::testServer(module_server("cov_water"), args = list(common = common), {
+    # error when no response data
+    session$setInputs(country = "Liechtenstein", run = 1)
+    expect_true(grepl("Please upload response data first", common$logger()))
 
-  app$set_inputs("cov_water-country" = "Liechtenstein")
-  app$click(selector = "#cov_water-run")
-  app$wait_for_value(input = "cov_water-complete")
-
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_is(covs[[1]], "SpatRaster")
-  expect_equal(length(covs), 1)
-  app$stop()
-
+    common$shape <- lie_shape
+    common$response_name <- "response"
+    session$setInputs(run = 2)
+    expect_is(common$covs, "list")
+    expect_equal(length(common$covs), 1)
+    expect_is(common$covs[["Distance to inland water"]], "SpatRaster")
+    expect_true(grepl("Distance to water data has been downloaded", common$logger()))
+    expect_equal(common$meta$cov_water$country, "LIE")
+  })
 })

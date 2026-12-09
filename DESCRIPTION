@@ -57,10 +57,12 @@ Imports:
 Suggests: 
     corrplot,
     geosphere,
+    later,
     malariaAtlas,
     shinytest2,
     SpatialEpi,
-    testthat
+    testthat,
+    withr
 SystemRequirements: pandoc is required for generating reproducible reports
 License: GPL-3
 URL: https://simon-smart88.github.io/disagapp/

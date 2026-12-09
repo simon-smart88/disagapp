@@ -15,26 +15,20 @@ test_that("Check agg_upload errors when a multi-layered SpatRaster is uploaded",
 })
 
 
-test_that("{shinytest2} recording: e2e_agg_upload", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: agg_upload module loads an aggregation raster", {
+  common <- test_common(shape = resp_shape(shpdf), response_name = "inc")
+  shiny::testServer(module_server("agg_upload"), args = list(common = common), {
+    # error when no file uploaded
+    session$setInputs(name = "Population", log = TRUE, run = 1)
+    expect_true(grepl("Please select a raster file", common$logger()))
+    expect_null(common$agg)
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_agg_upload")
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "inc")
-  app$click("resp_shape-run")
-  app$upload_file("cov_upload-cov" = covdf$datapath)
-  app$click("cov_upload-run")
-
-  app$upload_file("agg_upload-agg" = aggdf$datapath)
-  app$click("agg_upload-run")
-
-  agg <- app$get_value(export = "agg")
-  agg <- unwrap_terra(agg)
-  expect_is(agg, "SpatRaster")
-  expect_named(agg, "Population")
-  app$stop()
+    session$setInputs(agg = aggdf, run = 2)
+    expect_is(common$agg, "SpatRaster")
+    expect_named(common$agg, "Population")
+    expect_equal(common$meta$agg_upload$path, aggdf$name)
+    expect_true(common$meta$agg_upload$log)
+    expect_is(output$plot, "list")
+    expect_equal(session$returned$save(), list(name = "Population", log = TRUE, example = NULL))
+  })
 })
-

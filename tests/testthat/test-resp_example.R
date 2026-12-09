@@ -5,17 +5,14 @@ test_that("Check resp_example function works as expected", {
   expect_equal(nrow(result), 109)
 })
 
-test_that("{shinytest2} recording: e2e_resp_example", {
-  skip_on_cran()
-  skip_on_os("windows")
-
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_resp_shape", timeout = 10000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_example")
-  app$click("resp_example-run")
-
-  shape <- app$get_value(export = "shape")
-  expect_is(shape, "sf")
-  expect_equal(nrow(shape), 109)
-  app$stop()
+test_that("{testServer}: resp_example module loads response data into common", {
+  common <- test_common()
+  shiny::testServer(module_server("resp_example"), args = list(common = common), {
+    session$setInputs(dataset = "mad", run = 1)
+    expect_is(common$shape, "sf")
+    expect_equal(nrow(common$shape), 109)
+    expect_equal(common$response_name, "inc")
+    expect_equal(common$meta$resp_example$dataset, "mad")
+    expect_equal(session$returned$save(), list(dataset = "mad"))
+  })
 })

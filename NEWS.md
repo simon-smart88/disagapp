@@ -26,3 +26,4 @@ disagapp 1.0.5
 - Replaced `resp_edit` module
 - Stop running examples that download covariates
 - Check internet connection before downloading data
+- Module tests now use `shiny::testServer()` instead of `{shinytest2}` so that a single module can be tested without starting the whole app. `tests/testthat/helper_module_server.R` provides `test_common()` to create a `common` object and `module_server()` to load a module for testing.

@@ -145,14 +145,26 @@ lines to the *metadata* block in the module server, the module_rmd function and 
 required for the input values to be transferred when the user reproduces their analysis. The `common` objects have corresponding variables inside the `.Rmd` files of the modules and these need to used so that the chunk
 of the new module can be linked to previous chunks. For example `common$prep` containing the prepared data is replaced by `prepared_data` in the `.Rmd` files.
 
-### End-to-end tests
+### Module tests
 
-- Create an end-to-end test using `{shinytest2}`. You are probably best of using an existing test as a template. 
-- They consist of two files - a helper file e.g. `helper-fit_improved.R` which runs the app and saves it after running the module and the module test file which you created earlier to test the module's function. 
-This architecture is necessary because saving the app in tests fails erratically and this setup allows the test to be rerun until it saves successfully. 
-- In the `helper-fit_improved.R` you start the app, set any necessary input values and then run the module. Add a section to `test-fit_improved.R` that calls then function defined 
-in the helper function using e.g. `rerun_test_setup("fit_improved_test")` and which then reads the saved file and checks that the `common` object modified or created in the module is in the correct state. Note that if the 
-module runs asynchronously you need to wait for it to complete by adding `app$wait_for_value(input = "fit_improved-complete")` before saving the app.
+- Add a test to `test-fit_improved.R` that runs the module with `shiny::testServer()`. This runs the module server function directly without starting the app or a browser, so it is much faster
+and more reliable than an end-to-end test. You are probably best off using an existing test e.g. `test-fit_fit.R` as a template.
+- Helper functions in `tests/testthat/helper_module_server.R` load the module and create a fresh `common` object: `test_common()` creates `common` and can populate it with any objects the module
+requires, and `module_server("fit_improved")` loads the module ready to be passed to `testServer()`. Inside the test, set inputs with `session$setInputs()` and then check the state of `common` directly e.g.:
+
+```R
+test_that("{testServer}: fit_improved module fits a model", {
+  common <- test_common(prep = test_data)
+  shiny::testServer(module_server("fit_improved"), args = list(common = common), {
+    session$setInputs(iterations = 100, run = 1)
+    expect_is(common$fit, "disag_model")
+    expect_equal(common$meta$fit_improved$iterations, 100)
+  })
+})
+```
+
+- Asynchronous modules are tested in exactly the same way: after each call to `session$setInputs()` the helpers wait for any tasks in `common$tasks` to complete and for their results to be loaded into `common`.
+- JavaScript is not run inside these tests, so functionality relying on it (e.g. `{shinyjs}`) needs to be tested end-to-end using `{shinytest2}` - see `test-save_load.R` and `test-complete_analysis.R` for examples.
 - Run all the tests using `devtools::test()`.
 
 ### Finally

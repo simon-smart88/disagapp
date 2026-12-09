@@ -11,22 +11,27 @@ test_that("Check resp_combine function works as expected", {
   expect_equal(nrow(result), 5)
 })
 
-test_that("{shinytest2} recording: e2e_resp_combine", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: resp_combine module loads response data into common", {
+  common <- test_common()
+  shiny::testServer(module_server("resp_combine"), args = list(common = common), {
+    # errors when files not uploaded
+    session$setInputs(run = 1)
+    expect_true(grepl("Please upload a shapefile", common$logger()))
+    session$setInputs(shape = shpdf_small, run = 2)
+    expect_true(grepl("Please upload a spreadsheet", common$logger()))
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_resp_combine")
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_combine")
-  app$upload_file("resp_combine-shape" = shpdf_small$datapath)
-  app$upload_file("resp_combine-spread" = cdf_path)
-  app$set_inputs("resp_combine-spread_response_column" = cdf_resp_column)
-  app$set_inputs("resp_combine-spread_area_column" = cdf_area_column)
-  app$set_inputs("resp_combine-shape_area_column" = shape_area_column)
-  app$click("resp_combine-run")
+    session$setInputs(spread = data.frame(datapath = cdf_path, name = basename(cdf_path)),
+                      spread_response_column = cdf_resp_column,
+                      spread_area_column = cdf_area_column,
+                      shape_area_column = "",
+                      run = 3)
+    expect_true(grepl("Please select the shapefile area column", common$logger()))
+    expect_null(common$shape)
 
-  shape <- app$get_value(export = "shape")
-  expect_is(shape, "sf")
-  expect_equal(nrow(shape), 5)
-  app$stop()
+    session$setInputs(shape_area_column = shape_area_column, run = 4)
+    expect_is(common$shape, "sf")
+    expect_equal(nrow(common$shape), 5)
+    expect_equal(common$response_name, cdf_resp_column)
+    expect_equal(common$meta$resp_combine$shape_area, shape_area_column)
+  })
 })

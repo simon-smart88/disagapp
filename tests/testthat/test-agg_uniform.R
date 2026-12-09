@@ -5,23 +5,17 @@ test_that("Check agg_uniform function works as expected", {
   expect_is(result, "SpatRaster")
 })
 
-test_that("{shinytest2} recording: e2e_agg_uniform", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: agg_uniform module creates an aggregation raster", {
+  common <- test_common()
+  shiny::testServer(module_server("agg_uniform"), args = list(common = common), {
+    # error when no covariates loaded
+    session$setInputs(run = 1)
+    expect_true(grepl("Please load covariate data first", common$logger()))
+    expect_null(common$agg)
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_agg_uniform")
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "inc")
-  app$click("resp_shape-run")
-  app$upload_file("cov_upload-cov" = covdf$datapath)
-  app$click("cov_upload-run")
-
-  app$click("agg_uniform-run")
-
-  agg <- app$get_value(export = "agg")
-  agg <- unwrap_terra(agg)
-  expect_is(agg, "SpatRaster")
-  app$stop()
+    common$covs <- cov_upload(resp_shape(shpdf), covdf)
+    session$setInputs(run = 2)
+    expect_is(common$agg, "SpatRaster")
+    expect_true(common$meta$agg_uniform$used)
+  })
 })

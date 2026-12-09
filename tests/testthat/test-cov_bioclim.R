@@ -33,30 +33,29 @@ test_that("Check cov_bioclim function returns errors as expected", {
   expect_error(cov_bioclim(123, country_code[1], c("Mean temperature", "Mean diurnal range")), "Shape must be an sf object")
 })
 
-test_that("{shinytest2} recording: e2e_cov_bioclim", {
+test_that("{testServer}: cov_bioclim module downloads bioclim data", {
   skip_if_not(online)
   skip_on_cran()
-  skip_on_os("windows")
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_bioclim", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = lie_shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "response")
-  app$click("resp_shape-run")
+  common <- test_common()
+  shiny::testServer(module_server("cov_bioclim"), args = list(common = common), {
+    # error when no response data
+    session$setInputs(country = "Liechtenstein", run = 1)
+    expect_true(grepl("Please upload response data first", common$logger()))
 
-  app$set_inputs(tabs = "cov")
-  app$set_inputs(covSel = "cov_bioclim")
-  app$set_inputs("cov_bioclim-country" = "Liechtenstein")
-  app$set_inputs("cov_bioclim-variables" = c("Mean temperature", "Mean diurnal range"))
-  app$click(selector = "#cov_bioclim-run")
-  app$wait_for_value(input = "cov_bioclim-complete")
+    # error when no variables selected
+    common$shape <- lie_shape
+    common$response_name <- "response"
+    session$setInputs(run = 2)
+    expect_true(grepl("Please select the variables to download", common$logger()))
 
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_is(covs[[1]], "SpatRaster")
-  expect_is(covs[[2]], "SpatRaster")
-  expect_equal(length(covs), 2)
-  app$stop()
+    session$setInputs(variables = c("Mean temperature", "Mean diurnal range"), run = 3)
+    expect_is(common$covs, "list")
+    expect_equal(length(common$covs), 2)
+    expect_is(common$covs[[1]], "SpatRaster")
+    expect_is(common$covs[[2]], "SpatRaster")
+    expect_true(grepl("Bioclim data has been downloaded", common$logger()))
+    expect_equal(common$meta$cov_bioclim$country, "LIE")
+    expect_equal(common$meta$cov_bioclim$plot_height, 800)
+  })
 })

@@ -47,29 +47,20 @@ test_that("Check cov_upload handles CRS issues", {
 
 })
 
-test_that("{shinytest2} recording: e2e_cov_upload", {
-  skip_on_cran()
-  skip_on_os("windows")
+test_that("{testServer}: cov_upload module loads covariates into common", {
+  common <- test_common(shape = resp_shape(shpdf), response_name = "inc")
+  shiny::testServer(module_server("cov_upload"), args = list(common = common), {
+    # error when no file uploaded
+    session$setInputs(run = 1)
+    expect_true(grepl("Please select a raster file", common$logger()))
+    expect_length(common$covs, 0)
 
-  app <- shinytest2::AppDriver$new(app_dir = system.file("shiny", package = "disagapp"), name = "e2e_cov_upload", timeout = 60000)
-  app$set_inputs(tabs = "resp")
-  app$set_inputs(respSel = "resp_shape")
-  app$upload_file("resp_shape-shape" = shpdf$datapath)
-  app$set_inputs("resp_shape-resp_var" = "inc")
-  app$click("resp_shape-run")
-  app$upload_file("cov_upload-cov" = covdf$datapath)
-  app$click("cov_upload-run")
-
-  covs <- app$get_value(export = "covs")
-  covs <- unwrap_terra(covs)
-  expect_is(covs, "list")
-  expect_equal(length(covs), 4)
-  expect_is(covs[[1]], "SpatRaster")
-  expect_is(covs[[2]], "SpatRaster")
-  expect_is(covs[[3]], "SpatRaster")
-  expect_is(covs[[4]], "SpatRaster")
-
-  app$stop()
-
+    session$setInputs(cov = covdf, run = 2)
+    expect_is(common$covs, "list")
+    expect_equal(length(common$covs), 4)
+    expect_true(all(sapply(common$covs, inherits, "SpatRaster")))
+    expect_equal(common$meta$cov_upload$path, covdf$name)
+    expect_equal(common$meta$cov_upload$plot_height, 1600)
+    expect_equal(gargoyle::watch("cov_upload"), 1)
+  })
 })
-
