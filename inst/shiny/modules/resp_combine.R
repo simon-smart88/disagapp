@@ -31,8 +31,6 @@ resp_combine_module_server <- function(id, common, parent_session, map) {
         common$logger |> writeLog(type = "error", "The uploaded file was not a .csv or .xlsx")
         return()
       }
-      common$meta$resp_combine$spread_path <- input$spread$name[1]
-
       df
     }) |> bindEvent(input$spread)
 
@@ -62,11 +60,7 @@ resp_combine_module_server <- function(id, common, parent_session, map) {
       }
 
       # FUNCTION CALL ####
-      shape_file_path <- shpdf$name[grep(pattern = "*.shp$", shpdf$name)]
       shape <- resp_shape(shpdf)
-
-      # METADATA ####
-      common$meta$resp_combine$shape_path <- shape_file_path
 
       return(shape)
     }) |> bindEvent(input$shape)
@@ -116,6 +110,8 @@ resp_combine_module_server <- function(id, common, parent_session, map) {
     common$response_name <- input$spread_response_column
     # METADATA ####
     common$meta$resp_combine$used <- TRUE
+    common$meta$resp_combine$spread_path <- input$spread$name[1]
+    common$meta$resp_combine$shape_path <- input$shape$name[grep(pattern = "*.shp$", input$shape$name)]
     common$meta$resp_combine$response <- input$spread_response_column
     common$meta$resp_combine$spread_area <- input$spread_area_column
     common$meta$resp_combine$shape_area <- input$shape_area_column

@@ -33,5 +33,7 @@ test_that("{testServer}: resp_combine module loads response data into common", {
     expect_equal(nrow(common$shape), 5)
     expect_equal(common$response_name, cdf_resp_column)
     expect_equal(common$meta$resp_combine$shape_area, shape_area_column)
+    expect_equal(common$meta$resp_combine$spread_path, basename(cdf_path))
+    expect_equal(common$meta$resp_combine$shape_path, "mdg.shp")
   })
 })
