@@ -31,3 +31,4 @@ disagapp 1.0.5
 - Calls to external data sources are made via internal functions in `R/download_functions.R` so that they can be mocked in tests. Tests of the functions and modules that download data (including boundaries for `resp_download` and `pred_transfer`) use `local_mock_downloads()` and no longer depend on the data sources. Tests using the live data sources are run when the `DISAGAPP_LIVE_TESTS` environment variable is `true`
 - Removed a double slash from the urls used to download nighttime light, temperature and precipitation data from Worldpop
 - `pred_transfer` returns an error to the logger if the boundaries of the selected country cannot be downloaded instead of crashing
+- Added `{future}` to Imports as it is required by the app to run tasks asynchronously
