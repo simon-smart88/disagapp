@@ -33,7 +33,7 @@ cov_worldpop_module_server <- function(id, common, parent_session, map) {
 
   observeEvent(input$run, {
     # WARNING ####
-    if (curl::has_internet() == FALSE){
+    if (!internet_available()){
       common$logger |> writeLog(type = "error", "This module requires an internet connection")
       return()
     }

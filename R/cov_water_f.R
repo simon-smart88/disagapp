@@ -23,7 +23,7 @@ cov_water <- function(shape, country_code, async = FALSE) {
 
   message <- NULL
 
-  if (!curl::has_internet()){
+  if (!internet_available()){
     return(async |> asyncLog(type = "error", "This function requires an internet connection"))
   }
 

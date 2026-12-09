@@ -35,7 +35,7 @@
 
 cov_landuse <- function(shape, year, landuses, async = FALSE) {
 
-  if (!curl::has_internet()){
+  if (!internet_available()){
     return(async |> asyncLog(type = "error", "This function requires an internet connection"))
   }
 
@@ -82,7 +82,7 @@ cov_landuse <- function(shape, year, landuses, async = FALSE) {
 
     for (l in landuses){
       url <- glue::glue("/vsicurl/https://zenodo.org/records/{zenodo_id}/files/PROBAV_LC100_global_v3.0.1_{year}-{file_name}_{l}-CoverFraction-layer_EPSG-4326.tif")
-      layer <- terra::rast(url, win = terra::ext(shape))
+      layer <- read_remote_raster(url, win = terra::ext(shape))
       resampled_layer <- terra::aggregate(layer, fact = 10, fun = "mean")
       layer_name <- paste0(l," land use")
       resampled_layer <- terra::crop(resampled_layer, shape)

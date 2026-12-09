@@ -30,10 +30,10 @@ pred_transfer <- function(country, fit, meta, covdf = NULL, aggdf = NULL, async 
   }
 
   # fetch boundary
-  url <- glue::glue("https://www.geoboundaries.org/api/current/gbOpen/{country}/ADM1/")
-  req <- httr2::request(url) |> httr2::req_perform()
-  cont <- httr2::resp_body_json(req)
-  new_shape <- sf::st_read(cont$gjDownloadURL, quiet = TRUE)
+  new_shape <- get_boundaries(country, "ADM1")
+  if (is.null(new_shape)){
+    return(async |> asyncLog(type = "error", "The boundaries of the selected country could not be downloaded"))
+  }
 
   # find which covariates were used and download versions for new shape
   covs <- list()

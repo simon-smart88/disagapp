@@ -41,7 +41,7 @@
 
 cov_bioclim <- function(shape, country_code, variables,  async = FALSE) {
 
-  if (!curl::has_internet()){
+  if (!internet_available()){
     return(async |> asyncLog(type = "error", "This function requires an internet connection"))
   }
 
@@ -90,7 +90,7 @@ cov_bioclim <- function(shape, country_code, variables,  async = FALSE) {
 
   for (c in country_code){
     url <- glue::glue("/vsicurl/https://geodata.ucdavis.edu/climate/worldclim/2_1/tiles/iso/{c}_wc2.1_30s_bio.tif")
-    country_ras <- tryCatch({terra::rast(url, lyrs = requested_layers)},
+    country_ras <- tryCatch({read_remote_raster(url, lyrs = requested_layers)},
                             error = function(x){
                               message <- paste0("An error occurred whilst trying to download bioclim data: ", x)
                               NULL},

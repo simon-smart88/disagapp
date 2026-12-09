@@ -31,7 +31,7 @@ cov_access <- function(shape, layer, async = FALSE) {
 
   message <- NULL
 
-  if (!curl::has_internet()){
+  if (!internet_available()){
     return(async |> asyncLog(type = "error", "This function requires an internet connection"))
   }
 
@@ -61,7 +61,7 @@ cov_access <- function(shape, layer, async = FALSE) {
                    `Motorized Travel Time to Healthcare (2020)` = "Accessibility__202001_Global_Motorized_Travel_Time_to_Healthcare",
                    `Walking Only Travel Time to Healthcare (2020)` = "Accessibility__202001_Global_Walking_Only_Travel_Time_To_Healthcare")
 
-  acc <- tryCatch({malariaAtlas::getRaster(dataset_id = datasets[[layer]], shp = shape)},
+  acc <- tryCatch({get_access_raster(datasets[[layer]], shape)},
                   error = function(x){
                   message <- paste0("An error occurred whilst trying to download accessibility data: ", x)
                   NULL},

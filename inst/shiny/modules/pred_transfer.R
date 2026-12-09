@@ -112,8 +112,13 @@ pred_transfer_module_server <- function(id, common, parent_session, map) {
   results <- observe({
     # LOAD INTO COMMON ####
 
-    common$transfer <- common$tasks$pred_transfer$result()
+    result <- common$tasks$pred_transfer$result()
     results$suspend()
+    if (is.character(result)){
+      common$logger |> writeLog(type = "error", result)
+      return()
+    }
+    common$transfer <- result
     common$transfer$agg <- unwrap_terra(common$transfer$agg)
     common$transfer$cases <- unwrap_terra(common$transfer$cases)
     common$transfer$prediction <- unwrap_terra(common$transfer$prediction)

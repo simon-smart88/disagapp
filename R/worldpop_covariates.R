@@ -11,10 +11,10 @@
 
 get_worldpop_covariate <- function(covariate, country_code, year){
   df <- structure(list(covariate = c("mean_temperature", "total_precipitation", "distance_to_inland_water", "nightlights"),
-                       location = c("Climate/Temperature/TerraLST/v1/",
-                                    "Climate/Precipitation/TerraClim/v1/",
+                       location = c("Climate/Temperature/TerraLST/v1",
+                                    "Climate/Precipitation/TerraClim/v1",
                                     "Inland_water/esa_worldcover/v1/Dist",
-                                    "VIIRS/v1/fvf/"),
+                                    "VIIRS/v1/fvf"),
                        file1 = c("tavg", "ppt", "dist_inland_water_100m_esa", "viirs_fvf"),
                        file2 = c("tlst_100m_v1.tif", "yravg_tc_100m_v1.tif", "v1.tif", "100m_v1.tif")
   ), class = "data.frame")
@@ -38,7 +38,7 @@ get_worldpop_covariate <- function(covariate, country_code, year){
 
   file_url <- glue::glue("{base_url}/{country_code}/{cdf$location}/{tolower(country_code)}_{cdf$file1}_{year}_{cdf$file2}")
 
-  raster <- terra::rast(file_url)
+  raster <- read_remote_raster(file_url)
 
   # see e.g. https://hub.worldpop.org/geodata/summary?id=62270
   # the data returned is a monthly average

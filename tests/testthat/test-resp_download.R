@@ -1,16 +1,39 @@
 test_that("Check resp_download function works as expected for single country", {
+  downloads <- local_mock_downloads()
   result <- resp_download(df, area_column, resp_column, country_code[1], admin_level)
   expect_is(result, "sf")
   expect_equal(nrow(result), 11)
+  expect_equal(downloads$boundaries, "LIE/ADM1")
 })
 
 test_that("Check resp_download function works as expected for multiple countries", {
+  downloads <- local_mock_downloads()
+  result <- resp_download(mdf, area_column, resp_column, country_code, admin_level)
+  expect_is(result, "sf")
+  expect_equal(nrow(result), 37)
+  expect_equal(downloads$boundaries, c("LIE/ADM1", "CHE/ADM1"))
+})
+
+test_that("Check resp_download returns errors when the boundaries cannot be downloaded", {
+  # no fixture for ADM2 so the mock returns NULL, as when the level is unavailable
+  local_mock_downloads()
+  expect_error(resp_download(df, area_column, resp_column, "LIE", "ADM2"),
+               "The requested boundaries could not be downloaded, the requested admin level may be unavailable")
+
+  local_mock_downloads(source_online = FALSE)
+  expect_error(resp_download(df, area_column, resp_column, "LIE", "ADM1"),
+               "Sorry the boundary data source is currently offline")
+})
+
+test_that("Check resp_download function works with live data", {
+  skip_if_not_live("https://www.geoboundaries.org/api")
   result <- resp_download(mdf, area_column, resp_column, country_code, admin_level)
   expect_is(result, "sf")
   expect_equal(nrow(result), 37)
 })
 
 test_that("Check resp_download returns errors with faulty inputs", {
+  local_mock_downloads()
   expect_error(resp_download(df, 1, resp_column, "LIE", "ADM1"), "area_column must be a character string")
   expect_error(resp_download(df, area_column, 1, "LIE", "ADM1"), "resp_column must be a character string")
   expect_error(resp_download(df, area_column, resp_column, 1, "ADM1"), "country_code must be a character string")
@@ -22,6 +45,7 @@ test_that("Check resp_download returns errors with faulty inputs", {
 })
 
 test_that("Check resp_download reports errors when data cannot be merged", {
+  local_mock_downloads()
   tdf <- df
   tdf$area[11] <- "aaa"
   messages <- capture_messages(expect_warning(resp_download(tdf, area_column, resp_column, country_code[1], admin_level), "*"))
@@ -38,7 +62,7 @@ test_that("Check resp_download reports errors when data cannot be merged", {
 })
 
 test_that("{testServer}: resp_download module loads response data into common", {
-  skip_on_cran()
+  local_mock_downloads()
   common <- test_common()
   shiny::testServer(module_server("resp_download"), args = list(common = common), {
     # error when no file uploaded
@@ -65,5 +89,17 @@ test_that("{testServer}: resp_download module loads response data into common", 
                                                admin = "ADM1",
                                                area_column = area_column,
                                                response_column = resp_column))
+  })
+})
+
+test_that("{testServer}: resp_download module reports errors from the data source", {
+  local_mock_downloads(internet = FALSE)
+  common <- test_common()
+  shiny::testServer(module_server("resp_download"), args = list(common = common), {
+    session$setInputs(spread = data.frame(datapath = df_path, name = basename(df_path)),
+                      response_column = resp_column, area_column = area_column,
+                      country = "Liechtenstein", admin = "ADM1", run = 1)
+    expect_true(grepl("This module requires an internet connection", common$logger()))
+    expect_null(common$shape)
   })
 })

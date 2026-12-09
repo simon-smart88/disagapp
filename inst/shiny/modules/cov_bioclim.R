@@ -45,7 +45,7 @@ cov_bioclim_module_server <- function(id, common, parent_session, map) {
       return()
     }
 
-    if (curl::has_internet() == FALSE){
+    if (!internet_available()){
       common$logger |> writeLog(type = "error", "This module requires an internet connection")
       return()
     }

@@ -164,6 +164,9 @@ test_that("{testServer}: fit_improved module fits a model", {
 ```
 
 - Asynchronous modules are tested in exactly the same way: after each call to `session$setInputs()` the helpers wait for any tasks in `common$tasks` to complete and for their results to be loaded into `common`.
+- If the module downloads data, make the request through one of the functions in `R/download_functions.R` (or add a new one there) and call `local_mock_downloads()` at the start of
+the test so that it does not depend on the data source being available - see `test-cov_bioclim.R` for examples. `local_mock_downloads()` returns the urls that were requested so that you can check
+they are correct. Add a test using the live data source that starts with `skip_if_not_live()`, which only runs when the `DISAGAPP_LIVE_TESTS` environment variable is `true`.
 - JavaScript is not run inside these tests, so functionality relying on it (e.g. `{shinyjs}`) needs to be tested end-to-end using `{shinytest2}` - see `test-save_load.R` and `test-complete_analysis.R` for examples.
 - Run all the tests using `devtools::test()`.
 

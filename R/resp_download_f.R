@@ -67,19 +67,12 @@ resp_download <- function(df, area_column, resp_column, country_code, admin_leve
 
   for (c in country_code){
 
-    url <- glue::glue("https://www.geoboundaries.org/api/current/gbOpen/{c}/{admin_level}/")
-    req <- httr2::request(url)
-    resp <- tryCatch(
-      req |> httr2::req_perform(),
-      httr2_http_404 = function(cnd){NULL}
-    )
+    c_shape <- get_boundaries(c, admin_level)
 
-    if (is.null(resp) || httr2::resp_status(resp) != 200){
+    if (is.null(c_shape)){
       logger |> writeLog(type = "error", "The requested boundaries could not be downloaded, the requested admin level may be unavailable")
       return()
     } else {
-      cont <- httr2::resp_body_json(resp)
-      c_shape <- sf::st_read(cont$gjDownloadURL, quiet = TRUE)
       if (is.null(shape)){
         shape <- c_shape
       } else {

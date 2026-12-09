@@ -37,7 +37,7 @@ agg_worldpop <- function(shape, country_code, method, resolution, year, async = 
 
   base_url <- "https://hub.worldpop.org/rest/data/pop/"
 
-  if (!curl::has_internet()){
+  if (!internet_available()){
     return(async |> asyncLog(type = "error", "This function requires an internet connection"))
   }
 
@@ -104,23 +104,17 @@ agg_worldpop <- function(shape, country_code, method, resolution, year, async = 
     for (c in country_code){
       # call the API and return error if it doesn't work
       api_url <- glue::glue("{base_url}{product}?iso3={c}")
-      req <- httr2::request(api_url) |> httr2::req_perform()
-      if (httr2::resp_status(req) != 200){
-        message <- "The requested data could not be found"
-      }
-
-      # fetch the API call content and return an error if it is empty
-      cont <- httr2::resp_body_json(req)
-      if (length(cont$data) == 0){
+      api_data <- get_worldpop_api(api_url)
+      if (length(api_data) == 0){
         message <- "The requested data could not be found"
       }
       # select the file_url and download the raster
-      data <- dplyr::bind_rows(cont$data) |>
+      data <- dplyr::bind_rows(api_data) |>
               dplyr::filter(.data$popyear == as.character(year) & grepl(".tif", .data$files)) |>
               dplyr::select("files")
 
       country_ras <- tryCatch({
-                              terra::rast(data$files[[1]])
+                              read_remote_raster(data$files[[1]])
       },
       error = function(x){
         message <- paste0("An error occurred whilst trying to download Worldpop data: ", x)
