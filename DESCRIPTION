@@ -1,5 +1,5 @@
 Package: disagapp
-Version: 1.0.5
+Version: 1.0.6
 Title: A 'shiny' Application for Disaggregation Regression 
 Description: Perform user-friendly disaggregation regression analyses using
     'disaggregation' as described by Nandi et al. (2023) <doi:10.18637/jss.v106.i11>.
@@ -14,7 +14,7 @@ Description: Perform user-friendly disaggregation regression analyses using
     or use a version deployed to <https://disagapp.le.ac.uk> . 
     Disagapp was built using 'shinyscholar'.
 Authors@R: 
-    c(person("Simon E. H.", "Smart", email = "simon.smart@cantab.net", role = c("aut", "cre", "cph")),
+    c(person("Simon E. H.", "Smart", email = "simon.smart@cantab.net", role = c("aut", "cre", "cph"), comment = c(ORCID = "0000-0002-3624-8951")),
       person("Tim", "Lucas", email =  "timcdlucas@gmail.com", role = c("aut"), comment = c(ORCID = "0000-0003-4694-8107")))
 Depends:
     R (>= 4.2.0)
